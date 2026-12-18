@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sweet Shop Bill - 2 Branch POS</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #f2f2f2; color: #111; padding-bottom: 85px; }
+
+    header {
+      background: #b91c1c;
+      color: #facc15;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .head-btns { display: flex; gap: 6px; align-items: center; }
+    .branch-pill {
+      background: #fff;
+      color: #b91c1c;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: bold;
+    }
+
+    .container { max-width: 650px; margin: 12px auto; padding: 0 10px; }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+    }
+    h2 { margin: 0 0 10px; font-size: 1.05rem; color: #b91c1c; }
+
+    input, select, button {
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #bbb;
+      padding: 9px;
+    }
+    button { border: none; font-weight: bold; cursor: pointer; }
+    .btn-red { background: #b91c1c; color: #fff; }
+    .btn-green { background: #15803d; color: #fff; }
+    .btn-yellow { background: #facc15; color: #111; }
+    .btn-gray { background: #e5e7eb; color: #111; }
+    .btn-wa { background: #16a34a; color: #fff; width: 100%; padding: 12px; margin-top: 8px; }
+    .btn-csv { background: #0f766e; color: #fff; width: 100%; padding: 12px; margin-top: 10px; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tabs button { flex: 1; padding: 12px 4px; font-size: 0.95rem; }
+
+    .search { width: 100%; margin-bottom: 10px; padding: 11px; font-size: 1rem; }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      flex-wrap: wrap;
+    }
+    .row:last-child { border-bottom: none; }
+    .row.checked-row { background: #fef9c3; padding: 10px 8px; border-radius: 8px; }
+    .info { flex: 1; min-width: 115px; }
+    .name { font-size: 1.02rem; font-weight: bold; }
+    .sub { font-size: 0.85rem; color: #b91c1c; font-weight: bold; margin-top: 2px; }
+    .stock { font-size: 0.78rem; color: #555; }
+
+    .qty-box { display: flex; align-items: center; gap: 4px; }
+    .qty-btn { width: 32px; height: 36px; padding: 0; font-size: 1.2rem; background: #e5e7eb; color: #111; }
+    .qty-in { width: 62px; height: 36px; text-align: center; padding: 4px; font-weight: bold; }
+
+    .chk-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sweet-chk {
+      width: 24px;
+      height: 24px;
+      accent-color: #15803d;
+      cursor: pointer;
+      margin: 0;
+    }
+    .unit-tag { font-size: 0.82rem; font-weight: bold; color: #333; min-width: 26px; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-grid input, .form-grid select { width: 100%; }
+
+    .owner-edit-grid {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .owner-edit-grid input { width: 56px; padding: 6px; font-size: 0.88rem; }
+    .owner-edit-grid label { font-size: 0.72rem; color: #555; display: block; text-align: center; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 8px 4px; border-bottom: 1px solid #eee; text-align: left; }
+    .total-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #b91c1c;
+      margin: 12px 0;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #111;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.1rem;
+      z-index: 20;
+    }
+
+    .hidden { display: none !important; }
+    .msg { padding: 10px; border-radius: 8px; margin-top: 10px; font-weight: bold; text-align: center; }
+    .ok { background: #dcfce7; color: #166534; }
+    .err { background: #fee2e2; color: #991b1b; }
+    .short { color: #b91c1c; font-weight: bold; }
+    .extra { color: #15803d; font-weight: bold; }
+    .pin-note { background: #fef9c3; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.9rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="tTitle">Sweet Shop Bill</h1>
+    <span id="branchBadge" class="branch-pill hidden"></span>
+  </div>
+  <div class="head-btns">
+    <button class="btn-yellow" style="padding:6px 10px;font-size:0.85rem;" onclick="toggleLang()" id="langBtn">বাংলা</button>
+    <button id="exitBtn" class="btn-gray hidden" style="padding:6px 10px;font-size:0.85rem;" onclick="logout()">Exit</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <div id="loginBox" class="card" style="max-width:350px;margin:40px auto;text-align:center;">
+    <h2 id="tEnterPin">Enter PIN</h2>
+    <div class="pin-note">
+      Branch 1 Staff PIN: <b>1111</b><br/>
+      Branch 2 Staff PIN: <b>2222</b><br/>
+      Owner PIN (Both Branches): <b>9999</b>
+    </div>
+    <input type="password" id="pinIn" placeholder="4-digit PIN" maxlength="4" style="width:100%;text-align:center;margin-bottom:12px;font-size:1.2rem;" />
+    <button class="btn-red" style="width:100%;padding:12px;" onclick="login()" id="tOpen">Open</button>
+    <div id="loginErr" class="msg err hidden">Wrong PIN. Try 1111, 2222, or 9999.</div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="mainBox" class="hidden">
+    <div class="tabs">
+      <button id="tabBtnBill" class="btn-red" onclick="openTab('bill')">1. Bill</button>
+      <button id="tabBtnCash" class="btn-gray" onclick="openTab('cash')">2. Give Cash</button>
+      <button id="tabBtnOwner" class="btn-gray owner-only hidden" onclick="openTab('owner')">3. Owner</button>
+    </div>
+
+    <!-- TAB 1: BILL -->
+    <div id="tabBill">
+      <div class="card">
+        <h2 id="tSweetList">Sweets (Type Qty & Tick Box)</h2>
+        <input type="text" id="searchBox" class="search" placeholder="Search sweet..." oninput="drawSweets()" />
+        <div id="sweetList"></div>
+      </div>
+
+      <div class="card" id="billCard">
+        <h2 id="tCustBill">Customer Bill</h2>
+        <table>
+          <thead>
+            <tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr>
+          </thead>
+          <tbody id="cartBody"></tbody>
+        </table>
+
+        <div class="total-line">
+          <span id="tTotal">Total:</span>
+          <span id="billTotal">₹0</span>
+        </div>
+
+        <label style="font-weight:bold;display:block;margin-bottom:6px;" id="tPayHow">Payment:</label>
+        <select id="payType" style="width:100%;margin-bottom:12px;">
+          <option value="cash">Cash (Money Box)</option>
+          <option value="upi">UPI / PhonePe / GPay</option>
+        </select>
+
+        <button class="btn-green" style="width:100%;padding:14px;font-size:1.1rem;" onclick="saveBill()" id="tSaveBill">Save Bill</button>
+        <button class="btn-wa hidden" id="waBtn" onclick="sendWhatsApp()">Send Last Bill on WhatsApp</button>
+        <div id="billMsg" class="msg ok hidden"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BLIND CASH -->
+    <div id="tabCash" class="card hidden">
+      <h2 id="tCashTitle">Count Cash in Box</h2>
+      <p style="margin-top:0;color:#444;font-size:0.95rem;" id="tCashHelp">
+        Count the money in your branch cash box and enter the total below.
+      </p>
+      <input type="number" id="countedCash" placeholder="Total cash (₹)" style="width:100%;margin-bottom:12px;font-size:1.1rem;" />
+      <button class="btn-red" style="width:100%;padding:14px;" onclick="submitCash()" id="tSubmitCash">Submit Cash</button>
+      <div id="cashMsg" class="msg ok hidden"></div>
+    </div>
+
+    <!-- TAB 3: OWNER -->
+    <div id="tabOwner" class="hidden">
+      <div class="card">
+        <h2>Owner Branch Filter</h2>
+        <select id="ownerBranchFilter" onchange="selectedBranch = this.value; drawOwner();" style="width:100%;margin-bottom:12px;font-weight:bold;">
+          <option value="all">All Branches (Combined)</option>
+          <option value="b1">Branch 1 Only</option>
+          <option value="b2">Branch 2 Only</option>
+        </select>
+        <p style="margin:6px 0;">Total Sale: <b id="sumAll">₹0</b></p>
+        <p style="margin:6px 0;">Cash (Should be in Box): <b id="sumCash">₹0</b></p>
+        <p style="margin:6px 0;">UPI Sale: <b id="sumUpi">₹0</b></p>
+        <button class="btn-csv" onclick="exportCSV()">Download Daily Report (Excel / CSV)</button>
+      </div>
+
+      <div class="card">
+        <h2>Add New Sweet (Shared Price)</h2>
+        <div class="form-grid">
+          <input type="text" id="newSweetName" placeholder="Name (e.g. Rasmalai)" />
+          <input type="text" id="newSweetBn" placeholder="বাংলা নাম (optional)" />
+        </div>
+        <div class="form-grid">
+          <select id="newSweetUnit">
+            <option value="piece">Per Piece</option>
+            <option value="kg">Per Kg</option>
+          </select>
+          <input type="number" id="newSweetPrice" placeholder="Price (₹)" min="1" />
+        </div>
+        <div class="form-grid">
+          <input type="number" id="newSweetStockB1" placeholder="Branch 1 Stock" min="0" />
+          <input type="number" id="newSweetStockB2" placeholder="Branch 2 Stock" min="0" />
+        </div>
+        <button class="btn-green" style="width:100%;padding:11px;" onclick="addNewSweet()">+ Add Sweet to Both Branches</button>
+      </div>
+
+      <div class="card">
+        <h2>Change Price (Both) & Branch Stock</h2>
+        <div id="priceBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Cash Box Check</h2>
+        <table>
+          <thead>
+            <tr><th>Branch</th><th>Time</th><th>System</th><th>Given</th><th>Diff</th></tr>
+          </thead>
+          <tbody id="cashReportBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>All Bills</h2>
+        <table>
+          <thead>
+            <tr><th>Branch</th><th>Bill</th><th>Pay</th><th>Total</th><th></th></tr>
+          </thead>
+          <tbody id="billReportBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky Bottom Bar -->
+<div class="bottom-bar hidden" id="bottomBar">
+  <span>Bill: <b id="barTotal">₹0</b> (<span id="barCount">0</span> items)</span>
+  <button class="btn-yellow" style="padding:7px 14px;" onclick="document.getElementById('billCard').scrollIntoView({behavior:'smooth'})">Go to Bill ↓</button>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+  const firebaseConfigured = !Object.values(firebaseConfig).some(value =>
+    typeof value === "string" && value.includes("YOUR_")
+  );
+  let app = null;
+  let db = null;
+  if (firebaseConfigured) {
+    app = firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  }
+
+  const LOCAL_KEY = "sweetshop_two_branch";
+  let localData = JSON.parse(localStorage.getItem(LOCAL_KEY)) || {
+    sweets: [], bills: [], cashChecks: []
+  };
+  function saveLocalData() {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(localData));
+  }
+  function serverTimestamp() {
+    return new Date().toISOString();
+  }
+
+  // Branch PINs
+  const USERS = {
+    "1111": { name: "Branch 1 Staff", role: "staff", branch: "b1" },
+    "2222": { name: "Branch 2 Staff", role: "staff", branch: "b2" },
+    "9999": { name: "Owner", role: "owner", branch: "all" }
+  };
+
+  let lang = "en";
+  let user = null;
+  let selectedBranch = "all";
+  let cart = [];
+  let lastSavedBill = null;
+
+  // Keeps typed qty & checkbox state per sweet id while typing/searching
+  let draftInputs = {};
+
+  const TEXT = {
+    en: {
+      title: "Sweet Shop Bill", enterPin: "Enter PIN", open: "Open",
+      sweetList: "Sweets (Type Qty & Tick Box)", custBill: "Customer Bill",
+      total: "Total:", payHow: "Payment:", saveBill: "Save Bill",
+      cashTitle: "Count Cash in Box",
+      cashHelp: "Count the money in your branch cash box and enter the total below.",
+      submitCash: "Submit Cash", langBtn: "বাংলা"
+    },
+    bn: {
+      title: "মিষ্টির দোকানের বিল", enterPin: "পিন দিন", open: "খুলুন",
+      sweetList: "মিষ্টির তালিকা (পরিমাণ লিখে টিক দিন)", custBill: "কাস্টমারের বিল",
+      total: "মোট:", payHow: "টাকা নেওয়ার মাধ্যম:", saveBill: "বিল সেভ করুন",
+      cashTitle: "ক্যাশ বাক্সের টাকা গুনুন",
+      cashHelp: "ক্যাশ বাক্সে যত টাকা আছে গুনে নিচে লিখুন।",
+      submitCash: "টাকা জমা দিন", langBtn: "English"
+    }
+  };
+
+  let data = { sweets: [], bills: [], cashChecks: [] };
+  let listenersStarted = false;
+
+  function branchLabel(b) {
+    if (b === "b1") return "Branch 1";
+    if (b === "b2") return "Branch 2";
+    return "All Branches";
+  }
+
+  function getActiveStockKey() {
+    return (user?.branch === "b2") ? "stock_b2" : "stock_b1";
+  }
+
+  function getDraft(s) {
+    if (!draftInputs[s.id]) {
+      draftInputs[s.id] = {
+        qty: s.unit === "piece" ? 2 : 250,
+        checked: false
+      };
+    }
+    return draftInputs[s.id];
+  }
+
+  function rebuildCartFromChecks() {
+    cart = [];
+    data.sweets.forEach(s => {
+      const d = getDraft(s);
+      if (!d.checked) return;
+      const val = parseFloat(d.qty);
+      if (!val || val <= 0) return;
+
+      const amount = s.unit === "piece" ? val * s.price : (val / 1000) * s.price;
+      const qtyUsed = s.unit === "piece" ? val : val / 1000;
+      cart.push({
+        id: s.id,
+        name: s.name,
+        qtyText: s.unit === "piece" ? `${val} pcs` : `${val} gm`,
+        qtyUsed,
+        amount: Math.round(amount)
+      });
+    });
+    drawCart();
+  }
+
+  async function seedSweetsIfEmpty() {
+    const defaults = [
+      { name: "Rosogolla", bn: "রসগোল্লা", unit: "piece", price: 15, stock_b1: 200, stock_b2: 200 },
+      { name: "Kacha Golla", bn: "কাঁচাগোল্লা", unit: "piece", price: 25, stock_b1: 120, stock_b2: 120 },
+      { name: "Pantua", bn: "পান্তুয়া", unit: "piece", price: 12, stock_b1: 150, stock_b2: 150 },
+      { name: "Langcha", bn: "ল্যাংচা", unit: "piece", price: 18, stock_b1: 120, stock_b2: 120 },
+      { name: "Chomchom", bn: "চমচম", unit: "piece", price: 20, stock_b1: 120, stock_b2: 120 },
+      { name: "Rajbhog", bn: "রাজভোগ", unit: "piece", price: 30, stock_b1: 80, stock_b2: 80 },
+      { name: "Kamalabhog", bn: "কমলাভোগ", unit: "piece", price: 22, stock_b1: 100, stock_b2: 100 },
+      { name: "Kalo Jam", bn: "কালো জাম", unit: "piece", price: 18, stock_b1: 100, stock_b2: 100 },
+      { name: "Malpua", bn: "মালপোয়া", unit: "piece", price: 20, stock_b1: 80, stock_b2: 80 },
+
+      { name: "Nolen Gur Sandesh", bn: "নলেন গুড় সন্দেশ", unit: "kg", price: 520, stock_b1: 10, stock_b2: 10 },
+      { name: "Makha Sandesh", bn: "মাখা সন্দেশ", unit: "kg", price: 420, stock_b1: 12, stock_b2: 12 },
+      { name: "Kora Pak Sandesh", bn: "কড়া পাক সন্দেশ", unit: "kg", price: 440, stock_b1: 10, stock_b2: 10 },
+      { name: "Jolbhara Sandesh", bn: "জলভরা সন্দেশ", unit: "piece", price: 35, stock_b1: 60, stock_b2: 60 },
+      { name: "Abar Khabo", bn: "আবার খাবো", unit: "piece", price: 30, stock_b1: 60, stock_b2: 60 },
+      { name: "Bhapa Sandesh", bn: "ভাপা সন্দেশ", unit: "kg", price: 500, stock_b1: 8, stock_b2: 8 },
+
+      { name: "Misti Doi", bn: "মিষ্টি দই", unit: "kg", price: 240, stock_b1: 25, stock_b2: 25 },
+      { name: "Kalakand", bn: "কালাকাঁদ", unit: "kg", price: 480, stock_b1: 12, stock_b2: 12 },
+      { name: "Sitabhog", bn: "সীতাভোগ", unit: "kg", price: 220, stock_b1: 15, stock_b2: 15 },
+      { name: "Mihidana", bn: "মিহিদানা", unit: "kg", price: 220, stock_b1: 15, stock_b2: 15 },
+      { name: "Rabri", bn: "রাবড়ি", unit: "kg", price: 460, stock_b1: 10, stock_b2: 10 },
+      { name: "Payesh / Kheersa", bn: "পায়েস / ক্ষীরসা", unit: "kg", price: 360, stock_b1: 10, stock_b2: 10 },
+      { name: "Chanar Payesh", bn: "ছানার পায়েস", unit: "kg", price: 420, stock_b1: 10, stock_b2: 10 },
+      { name: "Chhena Murki", bn: "ছানার মুড়কি", unit: "kg", price: 340, stock_b1: 10, stock_b2: 10 },
+      { name: "Gaja / Khaja", bn: "গজা / খাজা", unit: "kg", price: 200, stock_b1: 15, stock_b2: 15 },
+      { name: "Ledikeni", bn: "লেডিকেনি", unit: "piece", price: 15, stock_b1: 100, stock_b2: 100 },
+
+      { name: "Pitha", bn: "পিঠে", unit: "piece", price: 25, stock_b1: 80, stock_b2: 80 },
+      { name: "Boondi / Motichoor", bn: "বুন্দিয়া / মতিচুর", unit: "kg", price: 240, stock_b1: 15, stock_b2: 15 },
+      { name: "Chhena Gaja", bn: "ছানার গজা", unit: "kg", price: 320, stock_b1: 12, stock_b2: 12 }
+    ];
+
+    if (!firebaseConfigured) {
+      if (localData.sweets.length === 0) {
+        localData.sweets = defaults.map((s, i) => ({ id: "seed_" + (i + 1), ...s }));
+        saveLocalData();
+      }
+      data.sweets = localData.sweets;
+      data.bills = localData.bills;
+      data.cashChecks = localData.cashChecks;
+      drawSweets();
+      rebuildCartFromChecks();
+      if (user?.role === "owner") drawOwner();
+      return;
+    }
+
+    for (let i = 0; i < defaults.length; i++) {
+      await setDoc(doc(db, "sweets", "seed_" + (i + 1)), defaults[i]);
+    }
+  }
+
+  function startLiveSync() {
+    if (listenersStarted) return;
+    listenersStarted = true;
+
+    if (!firebaseConfigured) {
+      seedSweetsIfEmpty();
+      return;
+    }
+
+    onSnapshot(collection(db, "sweets"), (snap) => {
+      if (snap.empty) {
+        seedSweetsIfEmpty();
+        return;
+      }
+      data.sweets = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      drawSweets();
+      rebuildCartFromChecks();
+      if (user?.role === "owner") drawOwner();
+    });
+
+    onSnapshot(query(collection(db, "bills"), orderBy("createdAt", "desc")), (snap) => {
+      data.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (user?.role === "owner") drawOwner();
+    });
+
+    onSnapshot(query(collection(db, "cashChecks"), orderBy("createdAt", "desc")), (snap) => {
+      data.cashChecks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (user?.role === "owner") drawOwner();
+    });
+  }
+
+  window.toggleLang = function() {
+    lang = lang === "en" ? "bn" : "en";
+    const t = TEXT[lang];
+    document.getElementById("tTitle").textContent = t.title;
+    document.getElementById("tEnterPin").textContent = t.enterPin;
+    document.getElementById("tOpen").textContent = t.open;
+    document.getElementById("tSweetList").textContent = t.sweetList;
+    document.getElementById("tCustBill").textContent = t.custBill;
+    document.getElementById("tTotal").textContent = t.total;
+    document.getElementById("tPayHow").textContent = t.payHow;
+    document.getElementById("tSaveBill").textContent = t.saveBill;
+    document.getElementById("tCashTitle").textContent = t.cashTitle;
+    document.getElementById("tCashHelp").textContent = t.cashHelp;
+    document.getElementById("tSubmitCash").textContent = t.submitCash;
+    document.getElementById("langBtn").textContent = t.langBtn;
+    if (user) drawSweets();
+  };
+
+  window.login = function() {
+    const pin = document.getElementById("pinIn").value.trim();
+    if (!USERS[pin]) {
+      document.getElementById("loginErr").classList.remove("hidden");
+      return;
+    }
+    user = USERS[pin];
+    selectedBranch = user.role === "owner" ? "all" : user.branch;
+
+    document.getElementById("loginErr").classList.add("hidden");
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("mainBox").classList.remove("hidden");
+    document.getElementById("exitBtn").classList.remove("hidden");
+
+    const badge = document.getElementById("branchBadge");
+    badge.textContent = user.name;
+    badge.classList.remove("hidden");
+
+    document.querySelectorAll(".owner-only").forEach(el => el.classList.toggle("hidden", user.role !== "owner"));
+
+    startLiveSync();
+    window.openTab("bill");
+    drawCart();
+  };
+
+  window.logout = function() {
+    user = null;
+    cart = [];
+    draftInputs = {};
+    document.getElementById("pinIn").value = "";
+    document.getElementById("loginBox").classList.remove("hidden");
+    document.getElementById("mainBox").classList.add("hidden");
+    document.getElementById("exitBtn").classList.add("hidden");
+    document.getElementById("branchBadge").classList.add("hidden");
+    document.getElementById("bottomBar").classList.add("hidden");
+  };
+
+  window.openTab = function(name) {
+    document.getElementById("tabBill").classList.toggle("hidden", name !== "bill");
+    document.getElementById("tabCash").classList.toggle("hidden", name !== "cash");
+    document.getElementById("tabOwner").classList.toggle("hidden", name !== "owner");
+    document.getElementById("bottomBar").classList.toggle("hidden", name !== "bill" || cart.length === 0);
+
+    document.getElementById("tabBtnBill").className = name === "bill" ? "btn-red" : "btn-gray";
+    document.getElementById("tabBtnCash").className = name === "cash" ? "btn-red" : "btn-gray";
+    document.getElementById("tabBtnOwner").className =
+      (name === "owner" ? "btn-red" : "btn-gray") + " owner-only" + (user?.role !== "owner" ? " hidden" : "");
+
+    if (name === "owner") drawOwner();
+  };
+
+  window.stepQty = function(id, delta) {
+    const s = data.sweets.find(x => x.id === id);
+    if (!s) return;
+    const d = getDraft(s);
+    const nextVal = Math.max(1, (parseFloat(d.qty) || 0) + delta);
+    d.qty = nextVal;
+    d.checked = true;
+    const inp = document.getElementById("q-" + id);
+    const chk = document.getElementById("chk-" + id);
+    if (inp) inp.value = nextVal;
+    if (chk) chk.checked = true;
+    updateRowHighlight(id, true);
+    rebuildCartFromChecks();
+  };
+
+  window.onQtyType = function(id, val) {
+    const s = data.sweets.find(x => x.id === id);
+    if (!s) return;
+    const d = getDraft(s);
+    d.qty = val;
+    const num = parseFloat(val);
+    if (num > 0) {
+      d.checked = true;
+      const chk = document.getElementById("chk-" + id);
+      if (chk) chk.checked = true;
+      updateRowHighlight(id, true);
+    }
+    rebuildCartFromChecks();
+  };
+
+  window.onToggleSweet = function(id, checked) {
+    const s = data.sweets.find(x => x.id === id);
+    if (!s) return;
+    const d = getDraft(s);
+    d.checked = checked;
+    updateRowHighlight(id, checked);
+    rebuildCartFromChecks();
+  };
+
+  function updateRowHighlight(id, checked) {
+    const row = document.getElementById("row-" + id);
+    if (row) row.classList.toggle("checked-row", !!checked);
+  }
+
+  window.drawSweets = function() {
+    const q = document.getElementById("searchBox").value.toLowerCase();
+    const box = document.getElementById("sweetList");
+    const stockKey = getActiveStockKey();
+    box.innerHTML = "";
+
+    data.sweets
+      .filter(s => (s.name || "").toLowerCase().includes(q) || (s.bn || "").includes(q))
+      .forEach(s => {
+        const d = getDraft(s);
+        const step = s.unit === "piece" ? 1 : 50;
+        const label = lang === "bn" ? (s.bn || s.name) : s.name;
+        const unitShort = s.unit === "piece" ? "pcs" : "gm";
+        const stockVal = s[stockKey] ?? s.stock ?? 0;
+
+        box.innerHTML += `
+          <div class="row ${d.checked ? "checked-row" : ""}" id="row-${s.id}">
+            <div class="info">
+              <div class="name">${label}</div>
+              <div class="sub">₹${s.price} / ${s.unit}</div>
+              <div class="stock">Left: ${stockVal} ${s.unit === "piece" ? "pcs" : "kg"}</div>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="stepQty('${s.id}', -${step})">-</button>
+              <input type="number" id="q-${s.id}" class="qty-in" value="${d.qty}" min="1" oninput="onQtyType('${s.id}', this.value)" />
+              <button class="qty-btn" onclick="stepQty('${s.id}', ${step})">+</button>
+            </div>
+            <label class="chk-wrap">
+              <input type="checkbox" id="chk-${s.id}" class="sweet-chk" ${d.checked ? "checked" : ""} onchange="onToggleSweet('${s.id}', this.checked)" />
+              <span class="unit-tag">${unitShort}</span>
+            </label>
+          </div>
+        `;
+      });
+  };
+
+  window.uncheckItem = function(sweetId) {
+    const s = data.sweets.find(x => x.id === sweetId);
+    if (s) getDraft(s).checked = false;
+    const chk = document.getElementById("chk-" + sweetId);
+    if (chk) chk.checked = false;
+    updateRowHighlight(sweetId, false);
+    rebuildCartFromChecks();
+  };
+
+  function drawCart() {
+    const body = document.getElementById("cartBody");
+    body.innerHTML = "";
+    let total = 0;
+    cart.forEach(it => {
+      total += it.amount;
+      body.innerHTML += `
+        <tr>
+          <td>${it.name}</td>
+          <td>${it.qtyText}</td>
+          <td>₹${it.amount}</td>
+          <td><button class="btn-gray" style="padding:3px 8px;" onclick="uncheckItem('${it.id}')">X</button></td>
+        </tr>
+      `;
+    });
+    document.getElementById("billTotal").textContent = `₹${total}`;
+    document.getElementById("barTotal").textContent = `₹${total}`;
+    document.getElementById("barCount").textContent = cart.length;
+    document.getElementById("bottomBar").classList.toggle("hidden", cart.length === 0);
+  }
+
+  window.saveBill = async function() {
+    rebuildCartFromChecks();
+    if (cart.length === 0) return;
+
+    const pay = document.getElementById("payType").value;
+    const total = cart.reduce((a, b) => a + b.amount, 0);
+    const billBranch = user.branch === "b2" ? "b2" : "b1";
+    const stockKey = billBranch === "b2" ? "stock_b2" : "stock_b1";
+    const billNo = (billBranch === "b2" ? "B2-" : "B1-") + Math.floor(1000 + Math.random() * 9000);
+
+    for (const it of cart) {
+      const s = data.sweets.find(x => x.id === it.id);
+      if (s) {
+        const curStock = s[stockKey] ?? s.stock ?? 0;
+        const nextStock = Number((curStock - it.qtyUsed).toFixed(2));
+        if (firebaseConfigured) {
+          await updateDoc(doc(db, "sweets", s.id), { [stockKey]: nextStock });
+        } else {
+          s[stockKey] = nextStock;
+        }
+      }
+    }
+
+    const billObj = {
+      billNo,
+      branch: billBranch,
+      items: [...cart],
+      pay,
+      total,
+      status: "ok",
+      time: new Date().toLocaleTimeString(),
+      createdAt: serverTimestamp()
+    };
+
+    if (firebaseConfigured) {
+      await addDoc(collection(db, "bills"), billObj);
+    } else {
+      billObj.id = "bill_" + Date.now();
+      localData.bills.unshift(billObj);
+      localData.sweets = data.sweets;
+      saveLocalData();
+      data.bills = localData.bills;
+    }
+    lastSavedBill = billObj;
+
+    // Reset checkboxes for next customer
+    Object.keys(draftInputs).forEach(k => { draftInputs[k].checked = false; });
+    cart = [];
+    drawSweets();
+    drawCart();
+
+    const msg = document.getElementById("billMsg");
+    msg.textContent = `Saved (${branchLabel(billBranch)})! ${billNo} - ₹${total}`;
+    msg.classList.remove("hidden");
+    document.getElementById("waBtn").classList.remove("hidden");
+  };
+
+  window.sendWhatsApp = function() {
+    if (!lastSavedBill) return;
+    const lines = lastSavedBill.items.map(i => `${i.name} (${i.qtyText}) - ₹${i.amount}`).join("%0A");
+    const text = `*Sweet Shop (${branchLabel(lastSavedBill.branch)}) Bill ${lastSavedBill.billNo}*%0A${lines}%0A*Total: ₹${lastSavedBill.total}* (${lastSavedBill.pay.toUpperCase()})`;
+    window.open(`https://wa.me/?text=${text}`, "_blank");
+  };
+
+  window.submitCash = async function() {
+    const given = parseFloat(document.getElementById("countedCash").value);
+    if (isNaN(given) || given < 0) return;
+
+    const targetBranch = user.branch === "b2" ? "b2" : "b1";
+    const shouldHave = data.bills
+      .filter(b => b.status === "ok" && b.pay === "cash" && b.branch === targetBranch)
+      .reduce((a, b) => a + b.total, 0);
+
+    const checkObj = {
+      branch: targetBranch,
+      time: new Date().toLocaleTimeString(),
+      shouldHave,
+      given,
+      diff: given - shouldHave,
+      createdAt: serverTimestamp()
+    };
+    if (firebaseConfigured) {
+      await addDoc(collection(db, "cashChecks"), checkObj);
+    } else {
+      checkObj.id = "check_" + Date.now();
+      localData.cashChecks.unshift(checkObj);
+      saveLocalData();
+      data.cashChecks = localData.cashChecks;
+    }
+
+    document.getElementById("countedCash").value = "";
+    const msg = document.getElementById("cashMsg");
+    msg.textContent = `${branchLabel(targetBranch)} cash saved for Owner check.`;
+    msg.classList.remove("hidden");
+  };
+
+  window.cancelBill = async function(docId, billNo) {
+    if (!confirm(`Cancel ${billNo}?`)) return;
+    if (firebaseConfigured) {
+      await updateDoc(doc(db, "bills", docId), { status: "cancel" });
+    } else {
+      const bill = localData.bills.find(b => b.id === docId);
+      if (bill) bill.status = "cancel";
+      saveLocalData();
+      data.bills = localData.bills;
+      drawOwner();
+    }
+  };
+
+  window.addNewSweet = async function() {
+    const name = document.getElementById("newSweetName").value.trim();
+    const bn = document.getElementById("newSweetBn").value.trim() || name;
+    const unit = document.getElementById("newSweetUnit").value;
+    const price = parseFloat(document.getElementById("newSweetPrice").value);
+    const stock_b1 = parseFloat(document.getElementById("newSweetStockB1").value) || 0;
+    const stock_b2 = parseFloat(document.getElementById("newSweetStockB2").value) || 0;
+
+    if (!name || !price || price <= 0) {
+      alert("Please enter sweet name and price.");
+      return;
+    }
+
+    if (firebaseConfigured) {
+      await addDoc(collection(db, "sweets"), { name, bn, unit, price, stock_b1, stock_b2 });
+    } else {
+      const sweet = { id: "sweet_" + Date.now(), name, bn, unit, price, stock_b1, stock_b2 };
+      localData.sweets.push(sweet);
+      data.sweets = localData.sweets;
+      saveLocalData();
+      drawSweets();
+      drawOwner();
+    }
+
+    document.getElementById("newSweetName").value = "";
+    document.getElementById("newSweetBn").value = "";
+    document.getElementById("newSweetPrice").value = "";
+    document.getElementById("newSweetStockB1").value = "";
+    document.getElementById("newSweetStockB2").value = "";
+    alert(`Added ${name} to both branches!`);
+  };
+
+  window.deleteSweet = async function(id, name) {
+    if (!confirm(`Delete ${name} from both branches?`)) return;
+    if (firebaseConfigured) {
+      await deleteDoc(doc(db, "sweets", id));
+    } else {
+      localData.sweets = localData.sweets.filter(s => s.id !== id);
+      data.sweets = localData.sweets;
+      saveLocalData();
+      drawSweets();
+      drawOwner();
+    }
+  };
+
+  window.saveItem = async function(id) {
+    const price = parseFloat(document.getElementById("p-" + id).value);
+    const stock_b1 = parseFloat(document.getElementById("st1-" + id).value) || 0;
+    const stock_b2 = parseFloat(document.getElementById("st2-" + id).value) || 0;
+    if (!price || price <= 0) return;
+    if (firebaseConfigured) {
+      await updateDoc(doc(db, "sweets", id), { price, stock_b1, stock_b2 });
+    } else {
+      const sweet = localData.sweets.find(s => s.id === id);
+      if (sweet) Object.assign(sweet, { price, stock_b1, stock_b2 });
+      data.sweets = localData.sweets;
+      saveLocalData();
+      drawSweets();
+      drawOwner();
+    }
+    alert("Updated!");
+  };
+
+  window.exportCSV = function() {
+    const today = new Date().toISOString().slice(0, 10);
+    const visibleBills = data.bills.filter(b => selectedBranch === "all" || b.branch === selectedBranch);
+    const visibleChecks = data.cashChecks.filter(c => selectedBranch === "all" || c.branch === selectedBranch);
+
+    const rows = [
+      ["SWEET SHOP DAILY REPORT", today, branchLabel(selectedBranch)],
+      [],
+      ["Branch", "Bill No", "Time", "Payment", "Status", "Total (INR)", "Items"]
+    ];
+
+    visibleBills.forEach(b => {
+      const itemsText = (b.items || []).map(i => `${i.name} (${i.qtyText})`).join(" | ");
+      rows.push([branchLabel(b.branch), b.billNo, b.time, (b.pay || "").toUpperCase(), b.status, b.total, `"${itemsText}"`]);
+    });
+
+    rows.push([]);
+    rows.push(["CASH BOX CHECKS"]);
+    rows.push(["Branch", "Time", "System Expected (INR)", "Cash Given (INR)", "Difference (INR)"]);
+    visibleChecks.forEach(c => {
+      rows.push([branchLabel(c.branch), c.time, c.shouldHave, c.given, c.diff]);
+    });
+
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sweetshop_${selectedBranch}_${today}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  function drawOwner() {
+    const visibleBills = data.bills.filter(b => selectedBranch === "all" || b.branch === selectedBranch);
+    const visibleChecks = data.cashChecks.filter(c => selectedBranch === "all" || c.branch === selectedBranch);
+    const ok = visibleBills.filter(b => b.status === "ok");
+
+    document.getElementById("sumAll").textContent = `₹${ok.reduce((a, b) => a + b.total, 0)}`;
+    document.getElementById("sumCash").textContent = `₹${ok.filter(b => b.pay === "cash").reduce((a, b) => a + b.total, 0)}`;
+    document.getElementById("sumUpi").textContent = `₹${ok.filter(b => b.pay === "upi").reduce((a, b) => a + b.total, 0)}`;
+
+    const pBox = document.getElementById("priceBox");
+    pBox.innerHTML = "";
+    data.sweets.forEach(s => {
+      const b1 = s.stock_b1 ?? s.stock ?? 0;
+      const b2 = s.stock_b2 ?? 0;
+      pBox.innerHTML += `
+        <div class="row">
+          <div class="info"><b>${s.name}</b><br/><span class="stock">/${s.unit}</span></div>
+          <div class="owner-edit-grid">
+            <div><label>₹</label><input type="number" id="p-${s.id}" value="${s.price}" /></div>
+            <div><label>B1</label><input type="number" id="st1-${s.id}" value="${b1}" /></div>
+            <div><label>B2</label><input type="number" id="st2-${s.id}" value="${b2}" /></div>
+            <button class="btn-red" style="padding:7px 9px;margin-top:12px;" onclick="saveItem('${s.id}')">Save</button>
+            <button class="btn-gray" style="padding:7px 9px;margin-top:12px;" onclick="deleteSweet('${s.id}', '${s.name}')">X</button>
+          </div>
+        </div>
+      `;
+    });
+
+    const cb = document.getElementById("cashReportBody");
+    cb.innerHTML = visibleChecks.map(c => {
+      const cls = c.diff < 0 ? "short" : "extra";
+      const txt = c.diff < 0 ? `Less ₹${Math.abs(c.diff)}` : c.diff > 0 ? `Extra ₹${c.diff}` : "OK";
+      return `<tr><td>${c.branch === "b2" ? "B2" : "B1"}</td><td>${c.time}</td><td>₹${c.shouldHave}</td><td>₹${c.given}</td><td class="${cls}">${txt}</td></tr>`;
+    }).join("");
+
+    const bb = document.getElementById("billReportBody");
+    bb.innerHTML = visibleBills.map(b => `
+      <tr>
+        <td>${b.branch === "b2" ? "B2" : "B1"}</td>
+        <td>${b.billNo}</td>
+        <td>${(b.pay || "").toUpperCase()}</td>
+        <td>₹${b.total} ${b.status === "cancel" ? "(Cancelled)" : ""}</td>
+        <td>${b.status === "ok" ? `<button class="btn-gray" style="padding:4px 8px;" onclick="cancelBill('${b.id}', '${b.billNo}')">Cancel</button>` : ""}</td>
+      </tr>
+    `).join("");
+  }
+</script>
+
+</body>
+</html>
